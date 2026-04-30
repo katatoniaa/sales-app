@@ -4,5 +4,7 @@ export const config = {
   },
 };
 
+export const maxDuration = 60;
+
 import app from "../server";
 export default app;

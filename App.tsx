@@ -82,14 +82,24 @@ const App: React.FC = () => {
       ]);
 
       setEntries(Array.isArray(invoiceData) ? invoiceData : []);
-      setCustomFournisseurs(prev => [...new Set([...prev, ...dbFournisseurs])].sort());
-      setCustomServices(prev => [...new Set([...prev, ...dbServices])].sort());
+      const uniqueFournisseurs = [...new Set(invoiceData.map(i => i.fournisseur?.trim().toUpperCase()).filter(Boolean))] as string[];
+      const uniqueServices = [...new Set(invoiceData.map(i => i.service?.trim().toUpperCase()).filter(Boolean))] as string[];
+      const uniqueProduits = [...new Set(invoiceData.map(i => i.produit?.trim().toUpperCase()).filter(Boolean))] as string[];
 
-      if (dbProduits.length > 0) {
+      setCustomFournisseurs(prev => [...new Set([...prev, ...dbFournisseurs, ...uniqueFournisseurs])].sort());
+      setCustomServices(prev => [...new Set([...prev, ...dbServices, ...uniqueServices])].sort());
+
+      const allFetchedProduits = [...new Set([...dbProduits, ...uniqueProduits])].sort();
+      if (allFetchedProduits.length > 0) {
         setCustomProduits(prev => {
           const updated = { ...prev };
-          if (!updated['DIVERS']) updated['DIVERS'] = [];
-          updated['DIVERS'] = [...new Set([...updated['DIVERS'], ...dbProduits])].sort();
+          const allExisting = Object.values(updated).flat().map((i: unknown) => String(i).toUpperCase());
+          const newProducts = allFetchedProduits.filter(p => !allExisting.includes(p.toUpperCase()));
+          
+          if (newProducts.length > 0) {
+            if (!updated['DIVERS']) updated['DIVERS'] = [];
+            updated['DIVERS'] = [...new Set([...updated['DIVERS'], ...newProducts])].sort();
+          }
           return updated;
         });
       }
