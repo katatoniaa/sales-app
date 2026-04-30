@@ -1,0 +1,8 @@
+{
+  "name": "Contrôle d'achat Danialand",
+  "description": "Système professionnel de gestion et d'extraction intelligente de factures avec synchronisation Supabase.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
