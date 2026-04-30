@@ -91,24 +91,43 @@ const InvoiceForm: React.FC<any> = ({
           const numPages = Math.min(pdf.numPages, 3); // Limiter à 3 pages max
           for (let i = 1; i <= numPages; i++) {
             const page = await pdf.getPage(i);
-            const viewport = page.getViewport({ scale: 2.0 });
+            const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
             if (ctx) {
               canvas.width = viewport.width;
               canvas.height = viewport.height;
               await page.render({ canvasContext: ctx, viewport: viewport, canvas: canvas }).promise;
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
               payload.push({ base64Data: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
             }
           }
         } else {
-          const data = await new Promise<string>(r => { 
-            const reader = new FileReader(); 
-            reader.onload = () => r((reader.result as string).split(',')[1]); 
-            reader.readAsDataURL(f); 
+          const compressedBase64 = await new Promise<string>((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              let width = img.width;
+              let height = img.height;
+              const maxDim = 1600;
+              if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                  height = Math.round(height * (maxDim / width));
+                  width = maxDim;
+                } else {
+                  width = Math.round(width * (maxDim / height));
+                  height = maxDim;
+                }
+              }
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx?.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', 0.6).split(',')[1]);
+            };
+            img.src = URL.createObjectURL(f);
           });
-          payload.push({ base64Data: data, mimeType: f.type || 'image/jpeg' });
+          payload.push({ base64Data: compressedBase64, mimeType: 'image/jpeg' });
         }
       }
 
